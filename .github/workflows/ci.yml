@@ -40,10 +40,13 @@ jobs:
       - name: Test
         # Plugins without a test target skip this step, so every plugin can share this file.
         # --build-system native matches `make build` (see SWIFT_BUILD_FLAGS in the Makefile).
+        # pipefail: a failing `swift package describe` must fail the step, not read as "no tests".
+        shell: bash
         run: |
+          set -o pipefail
           has_tests="$(swift package describe --type json | jq 'any(.targets[]; .type == "test")')"
-          if [ "$has_tests" = true ]; then
-            swift test --build-system native
-          else
-            echo "No test target. Skipping swift test."
-          fi
+          case "$has_tests" in
+            true) swift test --build-system native ;;
+            false) echo "No test target. Skipping swift test." ;;
+            *) echo "::error::Could not tell whether the package has tests: '$has_tests'"; exit 1 ;;
+          esac
