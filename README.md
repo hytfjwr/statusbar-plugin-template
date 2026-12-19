@@ -48,6 +48,19 @@ Releases are fully automated via GitHub Actions:
 2. Click **"Run workflow"** and select a bump type (`patch` / `minor` / `major`)
 3. The workflow automatically calculates the next version, builds, packages, creates a git tag, and publishes a GitHub Release
 
+### Signing
+
+`make bundle` signs `plugin.dylib` ad hoc by default (`SIGN_IDENTITY ?= -` in the Makefile).
+
+The release workflow signs it with a certificate when the repository has two Actions secrets:
+
+- `SIGNING_CERTIFICATE_P12_BASE64` — the base64 of a `.p12` holding the signing identity
+- `SIGNING_CERTIFICATE_PASSWORD` — the password of that `.p12`
+
+The workflow imports the identity into a temporary keychain, accepts it only if its SHA-1 matches `SIGNING_CERTIFICATE_SHA1` in `release.yml`, checks the signature in the packaged zip, and deletes the keychain at the end. Without the secrets, the release is signed ad hoc and the run shows a notice.
+
+Official plugins (plugins by hytfjwr) are signed with the "StatusBar Self-Signed" certificate, the one StatusBar itself is signed with. StatusBar is introducing a check of official plugins against this certificate. If you sign your own plugin, set `SIGNING_CERTIFICATE_SHA1` and `SIGNING_CERTIFICATE_NAME` in `release.yml` to your certificate's SHA-1 and common name.
+
 ## Requirements
 
 - macOS 26+
