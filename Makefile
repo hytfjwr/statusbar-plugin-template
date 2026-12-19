@@ -9,6 +9,9 @@ PLUGIN_ID := $(shell sed -n 's/.*id: *"\([^"]*\)".*/\1/p' $(PLUGIN_SOURCE))
 ENTRY_SYMBOL := $(shell sed -n 's/.*@_cdecl("\([^"]*\)").*/\1/p' $(PLUGIN_SOURCE))
 
 VERSION ?= 0.1.0
+# Release asset and install directory name: $(BUNDLE_NAME).statusplugin(.zip).
+# StatusBar installs updates over the bundle of the same name, so once a plugin is released,
+# replace this with the literal name and never change it.
 BUNDLE_NAME := $(shell echo $(PLUGIN_NAME) | tr 'A-Z' 'a-z')
 
 BUILD_DIR := .build/release
@@ -17,10 +20,13 @@ DYLIB := $(BUILD_DIR)/lib$(PLUGIN_NAME).dylib
 ZIP_FILE := $(BUILD_DIR)/$(BUNDLE_NAME).statusplugin.zip
 PLUGINS_DIR := $(HOME)/.config/statusbar/plugins
 
-.PHONY: build bundle package dev clean
+# Swift 6.4's default build system has failed to link plugins against StatusBarKit; keep the native one.
+SWIFT_BUILD_FLAGS ?= --build-system native
+
+.PHONY: build bundle package dev clean print-bundle-name
 
 build:
-	swift build -c release
+	swift build -c release $(SWIFT_BUILD_FLAGS)
 
 bundle: build
 	mkdir -p $(BUNDLE_DIR)
@@ -41,3 +47,7 @@ dev: bundle
 clean:
 	swift package clean
 	rm -rf $(BUILD_DIR)/$(BUNDLE_NAME).statusplugin $(ZIP_FILE)
+
+# The release workflow reads the asset name from here.
+print-bundle-name:
+	@echo $(BUNDLE_NAME)
